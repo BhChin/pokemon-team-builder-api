@@ -2,7 +2,6 @@ import sqlite3
 
 from pokemon_team_builder_api.pokemon import Pokemon
 from pokemon_team_builder_api.team import PokemonTeam
-from pokemon_team_builder_api.pokemon import Pokemon
 
 DATABASE = 'pokemon.db'
 
@@ -34,7 +33,8 @@ def create_teams_table(connection: sqlite3.Connection) -> None:
     connection.execute(
         '''
         CREATE TABLE IF NOT EXISTS teams(
-            name TEXT PRIMARY KEY   
+            team_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL
         ) STRICT; 
         '''
     )
@@ -45,12 +45,12 @@ def create_team_member_table(connection: sqlite3.Connection) -> None:
     connection.execute(
         '''
         CREATE TABLE IF NOT EXISTS team_members(
-            name TEXT NOT NULL,
+            team_id INTEGER NOT NULL,
             pokemon_id INTEGER NOT NULL,
             position INTEGER NOT NULL,
 
-            PRIMARY KEY (name, position),
-            FOREIGN KEY (name) REFERENCES teams(name),
+            PRIMARY KEY (team_id, position),
+            FOREIGN KEY (team_id) REFERENCES teams(team_id),
             FOREIGN KEY (pokemon_id) REFERENCES pokemon(pokemon_id)
         ) STRICT;
         '''
