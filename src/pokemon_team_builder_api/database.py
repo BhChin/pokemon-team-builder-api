@@ -1,7 +1,8 @@
 import sqlite3
 
-from pokemon import Pokemon
-from team import PokemonTeam
+from pokemon_team_builder_api.pokemon import Pokemon
+from pokemon_team_builder_api.team import PokemonTeam
+from pokemon_team_builder_api.pokemon import Pokemon
 
 DATABASE = 'pokemon.db'
 
