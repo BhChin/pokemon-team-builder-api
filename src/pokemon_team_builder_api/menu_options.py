@@ -1,8 +1,7 @@
 from pokemon_team_builder_api.team import PokemonTeam
 from pokemon_team_builder_api.pokemon import Pokemon
-from pokemon_team_builder_api.pokeapi import search_by_name, get_stats
-from pokemon_team_builder_api.pokemon import Pokemon
-from pokemon_team_builder_api.database import save_team, load_team, get_team_names
+from pokemon_team_builder_api.pokeapi import search_by_name, get_stats, PokeAPIUnavailableError
+from pokemon_team_builder_api.database import save_team, load_team, get_teams
 
 TYPE_WEAKNESSES = {
     "normal": ["fighting"],
@@ -30,7 +29,11 @@ def run_option_1(team: PokemonTeam) -> None:
      and lets them decide if they want to add it to their team."""
     pokemon_name = input("Enter a Pokemon Name: ")
     print()
-    data = search_by_name(pokemon_name)
+    try:
+        data = search_by_name(pokemon_name)
+    except PokeAPIUnavailableError:
+        print("The PokeAPI is currently unavailable. Please try again later.", end='\n\n')
+        return
 
     if data is not None:
         stats = get_stats(data)
@@ -115,7 +118,7 @@ def run_option_4(team: PokemonTeam) -> None:
 
 def run_option_5(team: PokemonTeam) -> PokemonTeam:
     """Shows a list of previously saved teams and lets the user pick one to load up."""
-    teams = get_team_names()
+    teams = get_teams()
 
     if not teams:
         print("There are no saved teams to load.", end='\n\n')
@@ -125,17 +128,17 @@ def run_option_5(team: PokemonTeam) -> PokemonTeam:
     print(" SAVED TEAMS")
     print("================================\n")
 
-    for num, name in enumerate(teams, start=1):
-        print(f"{num}. {name}")
+    for saved_team in teams:
+        print(f"{saved_team['team_id']}. {saved_team['name']}")
     print()
 
-    choice = input("Enter the name of the team to load: ").strip()
+    choice = input("Enter the ID of the team to load: ").strip()
 
-    if choice not in teams:
-        print("That is not a valid name.", end='\n\n')
+    if choice not in [str(saved_team['team_id']) for saved_team in teams]:
+        print("That is not a valid team ID.", end='\n\n')
         return team
 
-    loaded_team = load_team(choice)
+    loaded_team = load_team(int(choice))
 
     if loaded_team is None:
         print("That team could not be found.", end='\n\n')
@@ -251,8 +254,8 @@ def print_stats(stats: dict) -> None:
     print(f"Name: {stats['name']}")
     print(f"Pokedex ID: {stats['id']}")
     print(f"Type: ")
-    print(f"Height: {stats['height']} ft")
-    print(f"Weight: {stats['weight']} lbs", end='\n\n')
+    print(f"Height: {stats['height']} m")
+    print(f"Weight: {stats['weight']} kg", end='\n\n')
 
 
 def print_highest_stats(team: PokemonTeam) -> None:

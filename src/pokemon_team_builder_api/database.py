@@ -71,11 +71,11 @@ def initialize_database() -> None:
 
 
 def save_team(team_name: str, team: PokemonTeam) -> None:
-    """Saves a new team to the database using its unique name, and adds all of its Pokémon to the roster."""
+    """Saves a new team to the database using its unique team_id, and adds all of its Pokémon to the roster."""
     connection = sqlite3.connect(DATABASE)
     connection.execute("PRAGMA foreign_keys = ON;")
 
-    connection.execute(
+    cursor = connection.execute(
         """
         INSERT INTO teams(name)
         VALUES (?);
@@ -83,20 +83,22 @@ def save_team(team_name: str, team: PokemonTeam) -> None:
         (team_name,)
     )
 
+    team_id = cursor.lastrowid
+
     for position, pokemon in enumerate(team.team, start=1):
         save_pokemon_if_needed(connection, pokemon)
 
         connection.execute(
             """
             INSERT INTO team_members(
-                name,
+                team_id,
                 pokemon_id,
                 position
             )
             VALUES (?, ?, ?);
             """,
             (
-                team_name,
+                team_id,
                 pokemon.id,
                 position
             )
@@ -104,6 +106,8 @@ def save_team(team_name: str, team: PokemonTeam) -> None:
 
     connection.commit()
     connection.close()
+
+    return team_id
 
 
 def save_pokemon_if_needed(connection: sqlite3.Connection, pokemon) -> None:
@@ -163,23 +167,23 @@ def save_pokemon_if_needed(connection: sqlite3.Connection, pokemon) -> None:
     )
 
 
-def get_team_names() -> list[str]:
+def get_teams() -> list[dict]:
     """Fetches a list of all the team names currently saved in the database."""
     connection = sqlite3.connect(DATABASE)
     cursor = connection.execute(
         """
-        SELECT name
+        SELECT team_id, name
         FROM teams
-        ORDER BY name;
+        ORDER BY team_id;
         """
     )
-    teams = [row[0] for row in cursor.fetchall()]
+    teams = [{"team_id": row[0], "name": row[1]} for row in cursor.fetchall()]
     connection.close()
     return teams
 
 
-def load_team(team_name: str) -> PokemonTeam | None:
-    """Looks up a team by its name and rebuilds it with all its Pokémon."""
+def load_team(team_id: int) -> PokemonTeam | None:
+    """Looks up a team by its ID and rebuilds it with all its Pokémon."""
     connection = sqlite3.connect(DATABASE)
     connection.execute("PRAGMA foreign_keys = ON;")
 
@@ -190,10 +194,10 @@ def load_team(team_name: str) -> PokemonTeam | None:
                p.special_attack, p.special_defense, p.speed
         FROM team_members tm
         JOIN pokemon p ON p.pokemon_id = tm.pokemon_id
-        WHERE tm.name = ?
+        WHERE tm.team_id = ?
         ORDER BY tm.position;
         """,
-        (team_name,)
+        (team_id,)
     )
     rows = cursor.fetchall()
     connection.close()
