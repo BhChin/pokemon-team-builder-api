@@ -1,6 +1,9 @@
 import requests
 from requests.exceptions import HTTPError, ConnectionError, Timeout, JSONDecodeError
 
+class PokeAPIUnavailableError(Exception):
+    pass
+
 POKEMON_LIMIT = 1025
 POKEMON_URL = 'https://pokeapi.co/api/v2/pokemon/'
 
@@ -25,11 +28,15 @@ def search_by_name(pokemon_name: str) -> dict | None:
 
     except requests.exceptions.Timeout as errt:
         print("Timeout Error: ", errt)
-        return None
+        raise PokeAPIUnavailableError()
 
     except requests.exceptions.HTTPError as err:
         print(f"API request failed: {err}")
-        return None
+        raise PokeAPIUnavailableError()
+
+    except requests.exceptions.ConnectionError as err:
+        print(f"Connection error: {err}")
+        raise PokeAPIUnavailableError()
 
 # def search_by_weight(weight: float):
 #     url = f"{POKEMON_URL}?limit={POKEMON_LIMIT}"
