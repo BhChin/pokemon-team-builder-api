@@ -54,7 +54,7 @@ class TestPokeAPI(unittest.TestCase):
         response.raise_for_status.assert_not_called()
 
     @patch("pokemon_team_builder_api.pokeapi.requests.get")
-    def test_search_by_name_returns_none_for_http_error(self, mock_get):
+    def test_search_by_name_raises_for_http_error(self, mock_get):
         response = Mock()
         response.status_code = 500
         response.raise_for_status.side_effect = requests.exceptions.HTTPError(
@@ -62,17 +62,20 @@ class TestPokeAPI(unittest.TestCase):
         )
         mock_get.return_value = response
 
-        result = pokeapi.search_by_name("pikachu")
-
-        self.assertIsNone(result)
+        self.assertRaises(pokeapi.PokeAPIUnavailableError, pokeapi.search_by_name, "pikachu")
 
     @patch("pokemon_team_builder_api.pokeapi.requests.get")
-    def test_search_by_name_returns_none_for_timeout(self, mock_get):
+    def test_search_by_name_raises_for_connection_error(self, mock_get):
+        mock_get.side_effect = requests.exceptions.ConnectionError("connection error")
+
+        self.assertRaises(pokeapi.PokeAPIUnavailableError, pokeapi.search_by_name, "pikachu")
+
+
+    @patch("pokemon_team_builder_api.pokeapi.requests.get")
+    def test_search_by_name_raises_for_timeout(self, mock_get):
         mock_get.side_effect = requests.exceptions.Timeout("request timed out")
 
-        result = pokeapi.search_by_name("pikachu")
-
-        self.assertIsNone(result)
+        self.assertRaises(pokeapi.PokeAPIUnavailableError, pokeapi.search_by_name, "pikachu")
 
     def test_get_stats_returns_expected_values_and_conversions(self):
         data = {
