@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException
 from pokemon_team_builder_api.pokeapi import get_stats, search_by_name, PokeAPIUnavailableError
+from pokemon_team_builder_api.database import get_teams, load_team
+
 
 app = FastAPI()
 
@@ -17,5 +19,18 @@ def read_pokemon(name: str):
 
     return get_stats(data)
 
+@app.get("/teams")
+def read_teams():
+    teams = get_teams()
+    return {"teams": teams}
 
+@app.get("/teams/{team_id}")
+def read_team(team_id: int):
+
+    team = load_team(team_id)
+
+    if team is None:
+        raise HTTPException(status_code=404, detail="Team not found.")
+
+    return team
 

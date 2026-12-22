@@ -70,7 +70,7 @@ def initialize_database() -> None:
     connection.close()
 
 
-def save_team(team_name: str, team: PokemonTeam) -> None:
+def save_team(team_name: str, team: PokemonTeam) -> int:
     """Saves a new team to the database using its unique team_id, and adds all of its Pokémon to the roster."""
     connection = sqlite3.connect(DATABASE)
     connection.execute("PRAGMA foreign_keys = ON;")
