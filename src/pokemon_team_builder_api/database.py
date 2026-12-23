@@ -181,6 +181,24 @@ def get_teams() -> list[dict]:
     connection.close()
     return teams
 
+def get_team_name(team_id: int) -> str | None:
+    """Fetches the name of a specific team by its ID. Returns None if the team does not exist."""
+    connection = sqlite3.connect(DATABASE)
+    connection.execute("PRAGMA foreign_keys = ON;")
+    cursor = connection.execute(
+        """
+        SELECT name
+        FROM teams
+        WHERE team_id = ?;
+        """,
+        (team_id,)
+    )
+
+    team_name = cursor.fetchone()
+    connection.close()
+
+    return team_name[0] if team_name else None
+
 
 def load_team(team_id: int) -> PokemonTeam | None:
     """Looks up a team by its ID and rebuilds it with all its Pokémon."""
